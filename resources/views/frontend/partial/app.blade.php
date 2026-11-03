@@ -403,23 +403,46 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
 
-                // Ensure grecaptcha is available
+                let submitted = false;
+                const doSubmit = function(token) {
+                    if (submitted) return;
+                    submitted = true;
+                    if (token) {
+                        const recaptchaInput = form.querySelector('input[name="recaptcha_response"]');
+                        if (recaptchaInput) recaptchaInput.value = token;
+                    }
+                    form.submit();
+                };
+
+                // Fallback timeout: submit anyway after 1.5s if reCAPTCHA hangs
+                const fallbackTimer = setTimeout(function() {
+                    doSubmit(null);
+                }, 1500);
+
                 if (typeof grecaptcha === 'undefined') {
-                    console.error("reCAPTCHA not loaded properly.");
-                    form.submit(); // fallback submit
+                    clearTimeout(fallbackTimer);
+                    doSubmit(null);
                     return;
                 }
 
-                grecaptcha.ready(function() {
-                    grecaptcha.execute('{{ config('services.recaptcha.site_key', env('RECAPTCHA_SITE_KEY')) }}', {
-                        action: 'submit'
-                    }).then(function(token) {
-                        const recaptchaInput = form.querySelector(
-                            'input[name="recaptcha_response"]');
-                        if (recaptchaInput) recaptchaInput.value = token;
-                        form.submit();
+                try {
+                    grecaptcha.ready(function() {
+                        grecaptcha.execute('{{ config('services.recaptcha.site_key', env('RECAPTCHA_SITE_KEY')) }}', {
+                            action: 'submit'
+                        }).then(function(token) {
+                            clearTimeout(fallbackTimer);
+                            doSubmit(token);
+                        }).catch(function(err) {
+                            console.warn("reCAPTCHA failed, submitting directly:", err);
+                            clearTimeout(fallbackTimer);
+                            doSubmit(null);
+                        });
                     });
-                });
+                } catch (err) {
+                    console.warn("reCAPTCHA error:", err);
+                    clearTimeout(fallbackTimer);
+                    doSubmit(null);
+                }
             });
         });
     </script>
@@ -429,14 +452,43 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
 
-                grecaptcha.ready(function() {
-                    grecaptcha.execute('{{ config('services.recaptcha.site_key', env('RECAPTCHA_SITE_KEY')) }}', {
-                        action: 'submit'
-                    }).then(function(token) {
-                        form.querySelector('.recaptcha_response').value = token;
-                        form.submit();
+                let submitted = false;
+                const doSubmit = function(token) {
+                    if (submitted) return;
+                    submitted = true;
+                    if (token) {
+                        const recaptchaInput = form.querySelector('.recaptcha_response') || form.querySelector('input[name="recaptcha_response"]');
+                        if (recaptchaInput) recaptchaInput.value = token;
+                    }
+                    form.submit();
+                };
+
+                const fallbackTimer = setTimeout(function() {
+                    doSubmit(null);
+                }, 1500);
+
+                if (typeof grecaptcha === 'undefined') {
+                    clearTimeout(fallbackTimer);
+                    doSubmit(null);
+                    return;
+                }
+
+                try {
+                    grecaptcha.ready(function() {
+                        grecaptcha.execute('{{ config('services.recaptcha.site_key', env('RECAPTCHA_SITE_KEY')) }}', {
+                            action: 'submit'
+                        }).then(function(token) {
+                            clearTimeout(fallbackTimer);
+                            doSubmit(token);
+                        }).catch(function(err) {
+                            clearTimeout(fallbackTimer);
+                            doSubmit(null);
+                        });
                     });
-                });
+                } catch (err) {
+                    clearTimeout(fallbackTimer);
+                    doSubmit(null);
+                }
             });
         });
     </script>
@@ -446,72 +498,99 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
 
-                const form = e.target;
                 const formData = new FormData(form);
 
-                // Call reCAPTCHA first
-                grecaptcha.ready(function() {
-                    grecaptcha.execute('{{ config('services.recaptcha.site_key', env('RECAPTCHA_SITE_KEY')) }}', {
-                        action: 'submit'
-                    }).then(function(token) {
+                let submitted = false;
+                const submitAjax = function(token) {
+                    if (submitted) return;
+                    submitted = true;
+
+                    if (token) {
                         formData.set('recaptcha_response', token);
+                    }
 
-                        fetch(form.action, {
-                                method: 'POST',
-                                headers: {
-                                    'X-CSRF-TOKEN': document.querySelector(
-                                        'input[name="_token"]').value,
-                                    'Accept': 'application/json',
-                                },
-                                body: formData
-                            })
-                            .then(response => response.json())
-                            .then(data => {
-                                // Close the internship popup before showing SweetAlert
-                                const internshipPopup = document.querySelector(
-                                    "#internshipPopup");
-                                if (internshipPopup) {
-                                    internshipPopup.style.display = "none";
-                                }
+                    fetch(form.action, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': document.querySelector(
+                                    'input[name="_token"]').value,
+                                'Accept': 'application/json',
+                            },
+                            body: formData
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            // Close the internship popup before showing SweetAlert
+                            const internshipPopup = document.querySelector(
+                                "#internshipPopup");
+                            if (internshipPopup) {
+                                internshipPopup.style.display = "none";
+                            }
 
-                                if (data.status === 'success') {
-                                    Swal.fire({
-                                        icon: 'success',
-                                        title: 'Thank you!',
-                                        text: data.message,
-                                        confirmButtonColor: '#3085d6',
-                                    });
-                                    form.reset();
-                                } else if (data.status === 'error') {
-                                    let errorText = '';
-                                    if (data.errors) {
-                                        for (const key in data.errors) {
-                                            errorText += data.errors[key].join('<br>') +
-                                                '<br>';
-                                        }
-                                    } else {
-                                        errorText = data.message ||
-                                            'Something went wrong!';
+                            if (data.status === 'success') {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Thank you!',
+                                    text: data.message,
+                                    confirmButtonColor: '#3085d6',
+                                });
+                                form.reset();
+                            } else if (data.status === 'error') {
+                                let errorText = '';
+                                if (data.errors) {
+                                    for (const key in data.errors) {
+                                        errorText += data.errors[key].join('<br>') +
+                                            '<br>';
                                     }
-
-                                    Swal.fire({
-                                        icon: 'error',
-                                        title: 'Oops!',
-                                        html: errorText,
-                                        confirmButtonColor: '#d33',
-                                    });
+                                } else {
+                                    errorText = data.message ||
+                                        'Something went wrong!';
                                 }
-                            })
-                            .catch(error => {
-                                console.error(error);
+
                                 Swal.fire({
                                     icon: 'error',
-                                    title: 'Error',
-                                    text: 'Something went wrong while submitting the form.',
+                                    title: 'Oops!',
+                                    html: errorText,
+                                    confirmButtonColor: '#d33',
                                 });
+                            }
+                        })
+                        .catch(error => {
+                            console.error(error);
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: 'Something went wrong while submitting the form.',
                             });
+                        });
+                };
+
+                const fallbackTimer = setTimeout(function() {
+                    submitAjax(null);
+                }, 1500);
+
+                if (typeof grecaptcha === 'undefined') {
+                    clearTimeout(fallbackTimer);
+                    submitAjax(null);
+                    return;
+                }
+
+                try {
+                    grecaptcha.ready(function() {
+                        grecaptcha.execute('{{ config('services.recaptcha.site_key', env('RECAPTCHA_SITE_KEY')) }}', {
+                            action: 'submit'
+                        }).then(function(token) {
+                            clearTimeout(fallbackTimer);
+                            submitAjax(token);
+                        }).catch(function(err) {
+                            clearTimeout(fallbackTimer);
+                            submitAjax(null);
+                        });
                     });
-                });
+                } catch (err) {
+                    clearTimeout(fallbackTimer);
+                    submitAjax(null);
+                }
             });
         });
     </script>

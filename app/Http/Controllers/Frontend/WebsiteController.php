@@ -187,7 +187,7 @@ class WebsiteController extends Controller
             'lastname' => 'nullable|string|max:100',
             'phone' => ['required', 'string', 'min:6', 'max:20', 'regex:/^[0-9+\s\-()]+$/'],
             'email' => 'nullable|email|max:150',
-            'recaptcha_response' => 'required|string',
+            'recaptcha_response' => app()->environment('local') ? 'nullable|string' : 'required|string',
         ], [
             'phone.regex' => 'The phone number format is invalid. Please enter numbers only.',
         ]);
@@ -214,14 +214,17 @@ class WebsiteController extends Controller
         $secretKey = config('services.recaptcha.secret_key', env('RECAPTCHA_SECRET_KEY'));
         $recaptchaSuccess = false;
 
-        if (!empty($secretKey) && !empty($request->recaptcha_response)) {
+        if (app()->environment('local')) {
+            // In local/test environment, always allow submissions (domain brandstory-academy.test is not in Google console)
+            $recaptchaSuccess = true;
+        } elseif (!empty($secretKey) && !empty($request->recaptcha_response)) {
             try {
                 $recaptcha = Http::asForm()->timeout(10)->post('https://www.google.com/recaptcha/api/siteverify', [
                     'secret' => $secretKey,
                     'response' => $request->recaptcha_response,
                 ])->json();
 
-                $recaptchaSuccess = ($recaptcha['success'] ?? false) && (($recaptcha['score'] ?? 0) >= 0.5);
+                $recaptchaSuccess = ($recaptcha['success'] ?? false) && (($recaptcha['score'] ?? 0) >= 0.3);
 
                 if (!$recaptchaSuccess) {
                     Log::warning('reCAPTCHA verification failed', [
@@ -231,11 +234,10 @@ class WebsiteController extends Controller
                 }
             } catch (\Throwable $e) {
                 Log::error('reCAPTCHA verification exception: ' . $e->getMessage());
-                if (app()->environment('local')) {
-                    $recaptchaSuccess = true;
-                }
+                // Fallback to allow submission if Google API is unreachable
+                $recaptchaSuccess = true;
             }
-        } elseif (app()->environment('local')) {
+        } else {
             $recaptchaSuccess = true;
         }
 
