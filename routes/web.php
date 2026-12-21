@@ -15,7 +15,7 @@ Route::get('/blogs', [WebsiteController::class, 'blogs'])->name('blogs');
 Route::get('/blogs/{slug?}', [WebsiteController::class, 'blogsVariation'])->name('blogsVaritaion');
 Route::get('sitemap.xml', [WebsiteController::class, 'sitemap'])->name('sitemap');
 
-Route::post('/enquiry', [WebsiteController::class, 'store_enquery'])->name('enquiry.store');
+Route::post('/enquiry', [WebsiteController::class, 'store_enquery'])->middleware('throttle:10,1')->name('enquiry.store');
 Route::get('/gallery', [WebsiteController::class, 'gallery'])->name('gallery');
 Route::get('/reviews', [WebsiteController::class, 'reviews'])->name('reviews');
 Route::get('/placement', [WebsiteController::class, 'placement'])->name('placement');
