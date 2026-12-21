@@ -239,44 +239,7 @@
   </div> --}}
 
 
-    <!-- form validation code -->
-    <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            const form = document.getElementById('enquiryForm');
-            if (!form || !(form instanceof HTMLFormElement)) return;
-
-            form.addEventListener('submit', function(event) {
-                const firstNameInput = form.querySelector('input[name="firstname"]');
-                const lastNameInput = form.querySelector('input[name="lastname"]');
-                const phoneInput = form.querySelector('input[name="phone"]');
-
-                const namePattern = /^[A-Za-z\s]+$/;
-                if (firstNameInput && firstNameInput.value.trim() && !namePattern.test(firstNameInput.value.trim())) {
-                    alert("First Name should contain only alphabets and spaces.");
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    return;
-                }
-
-                if (lastNameInput && lastNameInput.value.trim() && !namePattern.test(lastNameInput.value.trim())) {
-                    alert("Last Name should contain only alphabets and spaces.");
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    return;
-                }
-
-                const phonePattern = /^[0-9+\s\-()]+$/;
-                if (phoneInput && phoneInput.value.trim() && !phonePattern.test(phoneInput.value.trim())) {
-                    alert("Phone Number should contain numbers and optional country code.");
-                    event.preventDefault();
-                    event.stopImmediatePropagation();
-                    return;
-                }
-            });
-        });
-    </script>
-
-    <!-- Form validation code end -->
+    <!-- Form validation handled in unified enquiry-form submit handler below -->
 
 
     <script>
@@ -394,76 +357,108 @@
         });
     </script>
     <script>
-        document.querySelectorAll('.enquiry-form').forEach(function(form) {
-            form.addEventListener('submit', function(e) {
-                e.preventDefault();
-
-                const submitBtn = form.querySelector('button[type="submit"]');
-                const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
-                if (submitBtn) {
-                    submitBtn.disabled = true;
-                    submitBtn.innerHTML = 'Submitting...';
+        document.addEventListener("DOMContentLoaded", function() {
+            function showPopupAlert(type, title, htmlText, plainText) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: type,
+                        title: title,
+                        html: htmlText || undefined,
+                        text: htmlText ? undefined : plainText,
+                        confirmButtonColor: type === 'success' ? '#3085d6' : '#d33',
+                    });
+                } else {
+                    alert((title ? title + ': ' : '') + (plainText || htmlText.replace(/<br\s*\/?>/gi, '\n')));
                 }
+            }
 
-                const formData = new FormData(form);
-                const csrfInput = form.querySelector('input[name="_token"]') || document.querySelector('input[name="_token"]');
+            document.querySelectorAll('.enquiry-form').forEach(function(form) {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
 
-                fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': csrfInput ? csrfInput.value : '',
-                            'Accept': 'application/json',
-                        },
-                        body: formData
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        // Close the internship popup before showing SweetAlert
-                        const internshipPopup = document.querySelector("#internshipPopup");
-                        if (internshipPopup) {
-                            internshipPopup.style.display = "none";
-                        }
+                    const firstNameInput = form.querySelector('input[name="firstname"]');
+                    const lastNameInput = form.querySelector('input[name="lastname"]');
+                    const phoneInput = form.querySelector('input[name="phone"]');
 
-                        if (data.status === 'success') {
-                            Swal.fire({
-                                icon: 'success',
-                                title: 'Thank you!',
-                                text: data.message || 'Your enquiry has been submitted!',
-                                confirmButtonColor: '#3085d6',
-                            });
-                            form.reset();
-                        } else if (data.status === 'error') {
-                            let errorText = '';
-                            if (data.errors) {
-                                for (const key in data.errors) {
-                                    errorText += data.errors[key].join('<br>') + '<br>';
-                                }
-                            } else {
-                                errorText = data.message || 'Something went wrong!';
+                    const namePattern = /^[A-Za-z\s]+$/;
+                    if (firstNameInput && firstNameInput.value.trim() && !namePattern.test(firstNameInput.value.trim())) {
+                        showPopupAlert('error', 'Invalid Input', null, 'First Name should contain only alphabets and spaces.');
+                        return;
+                    }
+                    if (lastNameInput && lastNameInput.value.trim() && !namePattern.test(lastNameInput.value.trim())) {
+                        showPopupAlert('error', 'Invalid Input', null, 'Last Name should contain only alphabets and spaces.');
+                        return;
+                    }
+                    const phonePattern = /^[0-9+\s\-()]+$/;
+                    if (phoneInput && phoneInput.value.trim() && !phonePattern.test(phoneInput.value.trim())) {
+                        showPopupAlert('error', 'Invalid Phone', null, 'Phone Number should contain numbers and optional country code.');
+                        return;
+                    }
+
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = 'Submitting...';
+                    }
+
+                    const formData = new FormData(form);
+                    const csrfInput = form.querySelector('input[name="_token"]') || document.querySelector('input[name="_token"]');
+                    const actionUrl = form.getAttribute('action') || '/enquiry';
+
+                    fetch(actionUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfInput ? csrfInput.value : '',
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                            body: formData
+                        })
+                        .then(async response => {
+                            const rawText = await response.text();
+                            let data = {};
+                            try {
+                                data = rawText ? JSON.parse(rawText) : {};
+                            } catch (err) {
+                                data = { status: 'error', message: 'Unexpected server response (' + response.status + ').' };
+                            }
+                            return { ok: response.ok, status: response.status, data: data };
+                        })
+                        .then(({ ok, data }) => {
+                            const internshipPopup = document.querySelector("#internshipPopup");
+                            if (internshipPopup) {
+                                internshipPopup.style.visibility = "hidden";
+                                internshipPopup.style.opacity = "0";
                             }
 
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Oops!',
-                                html: errorText,
-                                confirmButtonColor: '#d33',
-                            });
-                        }
-                    })
-                    .catch(error => {
-                        console.error(error);
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error',
-                            text: 'Something went wrong while submitting the form.',
+                            if (ok && data.status === 'success') {
+                                showPopupAlert('success', 'Thank you!', null, data.message || 'Your enquiry has been submitted!');
+                                form.reset();
+                                form.querySelectorAll('.form-check.selected').forEach(div => div.classList.remove('selected'));
+                            } else {
+                                let errorText = '';
+                                if (data.errors) {
+                                    for (const key in data.errors) {
+                                        errorText += data.errors[key].join('<br>') + '<br>';
+                                    }
+                                } else {
+                                    errorText = data.message || 'Something went wrong! Please try again.';
+                                }
+                                showPopupAlert('error', 'Oops!', errorText, errorText);
+                            }
+                        })
+                        .catch(error => {
+                            console.error(error);
+                            showPopupAlert('error', 'Error', null, 'Something went wrong while submitting the form.');
+                        })
+                        .finally(() => {
+                            if (submitBtn) {
+                                submitBtn.disabled = false;
+                                submitBtn.innerHTML = originalBtnText;
+                            }
                         });
-                    })
-                    .finally(() => {
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = originalBtnText;
-                        }
-                    });
+                });
             });
         });
     </script>
