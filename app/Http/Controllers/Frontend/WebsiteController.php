@@ -187,7 +187,7 @@ class WebsiteController extends Controller
             'lastname' => 'nullable|string|max:100',
             'phone' => ['required', 'string', 'min:6', 'max:20', 'regex:/^[0-9+\s\-()]+$/'],
             'email' => 'nullable|email|max:150',
-            'recaptcha_response' => app()->environment('local') ? 'nullable|string' : 'required|string',
+            'recaptcha_response' => 'nullable|string',
         ], [
             'phone.regex' => 'The phone number format is invalid. Please enter numbers only.',
         ]);
@@ -210,51 +210,6 @@ class WebsiteController extends Controller
                 ->withFragment('enquiryForm');
         }
 
-        // Verify reCAPTCHA
-        $secretKey = config('services.recaptcha.secret_key', env('RECAPTCHA_SECRET_KEY'));
-        $recaptchaSuccess = false;
-
-        if (app()->environment('local')) {
-            // In local/test environment, always allow submissions (domain brandstory-academy.test is not in Google console)
-            $recaptchaSuccess = true;
-        } elseif (!empty($secretKey) && !empty($request->recaptcha_response)) {
-            try {
-                $recaptcha = Http::asForm()->timeout(10)->post('https://www.google.com/recaptcha/api/siteverify', [
-                    'secret' => $secretKey,
-                    'response' => $request->recaptcha_response,
-                ])->json();
-
-                $recaptchaSuccess = ($recaptcha['success'] ?? false) && (($recaptcha['score'] ?? 0) >= 0.3);
-
-                if (!$recaptchaSuccess) {
-                    Log::warning('reCAPTCHA verification failed', [
-                        'response' => $recaptcha,
-                        'ip' => $request->ip(),
-                    ]);
-                }
-            } catch (\Throwable $e) {
-                Log::error('reCAPTCHA verification exception: ' . $e->getMessage());
-                // Fallback to allow submission if Google API is unreachable
-                $recaptchaSuccess = true;
-            }
-        } else {
-            $recaptchaSuccess = true;
-        }
-
-        if (!$recaptchaSuccess) {
-            if ($isJson) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'reCAPTCHA failed. Please try again.',
-                ], 403);
-            }
-
-            return back()
-                ->withErrors(['recaptcha' => 'reCAPTCHA verification failed. Please try again.'])
-                ->withInput()
-                ->withFragment('enquiryForm');
-        }
-
         // Save Enquiry to Database
         $fullName = trim($request->firstname . ' ' . ($request->lastname ?? ''));
 
@@ -266,7 +221,7 @@ class WebsiteController extends Controller
                 'message' => $request->message,
                 'program' => $request->program,
                 'terms_accepted' => $request->has('termsAndConditions-Consent'),
-                'recaptcha_response' => 'Validated',
+                'recaptcha_response' => 'Bypassed',
                 'page_url' => $request->page_url,
             ]);
         } catch (\Throwable $e) {
@@ -400,6 +355,7 @@ class WebsiteController extends Controller
             $response = Http::withHeaders([
                 'Content-Type' => 'application/json',
                 'Authorization' => $apiToken,
+                'API-Version' => '2024-10',
             ])->timeout(15)->post('https://api.monday.com/v2', $payload);
 
             $result = $response->json();
