@@ -160,7 +160,7 @@
                     <input type="hidden" id="page_url" name="page_url" value="{{ url()->current() }}">
                     <input type="hidden" name="formFragment" value="enquiry"> <!-- or "enquiry" -->
 
-                    <button type="submit" class="btn d-block w-100 text-center bg-violet g-recaptcha">Submit</button>
+                    <button type="submit" class="btn d-block w-100 text-center bg-violet">Submit</button>
                 </form>
 
                 @if (session('success'))

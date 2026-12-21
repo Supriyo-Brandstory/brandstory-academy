@@ -1869,7 +1869,7 @@ Show More/Less Button
                 <div class="col-lg-6">
                     <div id="enquiryForm" class="homeform-main form-main normal ">
                         <h4 class="mb-4 text-blue text-md-start text-center">Elevate your career! Enroll today!</h4>
-                           <form class="enquiryFormalternative" action="{{ route('enquiry.store') }}" method="post">
+                           <form class="enquiry-form" action="{{ route('enquiry.store') }}" method="post">
                         @csrf
                         <div class="row">
                             <div class="col-md-6">
@@ -1927,8 +1927,9 @@ Show More/Less Button
                         <input type="hidden" id="recaptcha_response" name="recaptcha_response" class="recaptcha_response">
 
                         <input type="hidden" id="page_url" name="page_url" value="{{ url()->current() }}">
+                        <input type="hidden" name="formFragment" value="enquiry">
 
-                        <button type="submit" class="btn d-block w-100 text-center bg-violet g-recaptcha">Submit</button>
+                        <button type="submit" class="btn d-block w-100 text-center bg-violet">Submit</button>
                     </form>
 
                     @if(session('success'))
