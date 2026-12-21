@@ -21,6 +21,7 @@
                                     <th>Phone</th>
                                     <th>Email</th>
                                     <th>Program</th>
+                                    <th>Monday CRM ID</th>
                                     {{-- <th>Message</th> --}}
                                     <th>Page URL</th>
                                     <th>Action</th>
@@ -35,6 +36,13 @@
                                         <td>{{ $enquiry->phone }}</td>
                                         <td>{{ $enquiry->email }}</td>
                                         <td>{{ $enquiry->program }}</td>
+                                        <td>
+                                            @if ($enquiry->monday_item_id)
+                                                <span class="badge bg-success">{{ $enquiry->monday_item_id }}</span>
+                                            @else
+                                                <span class="badge bg-secondary">Not Synced</span>
+                                            @endif
+                                        </td>
                                         {{-- <td>{{ Str::limit($enquiry->message, 50) }}</td> --}}
                                         <td><a href="{{ $enquiry->page_url }}" target="_blank">View Page</a></td>
                                         <td>
@@ -84,6 +92,7 @@
                         <p><strong>Phone:</strong> {{ $enquiry->phone }}</p>
                         <p><strong>Email:</strong> {{ $enquiry->email }}</p>
                         <p><strong>Program:</strong> {{ $enquiry->program }}</p>
+                        <p><strong>Monday CRM ID:</strong> {{ $enquiry->monday_item_id ?? 'Not Synced' }}</p>
                         <p><strong>Message:</strong><br>{{ $enquiry->message }}</p>
                         <p><strong>Page URL:</strong> <a href="{{ $enquiry->page_url }}"
                                 target="_blank">{{ $enquiry->page_url }}</a></p>

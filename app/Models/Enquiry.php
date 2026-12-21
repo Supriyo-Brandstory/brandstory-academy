@@ -18,5 +18,6 @@ class Enquiry extends Model
         'terms_accepted',
         'recaptcha_response',
         'page_url',
+        'monday_item_id',
     ];
 }

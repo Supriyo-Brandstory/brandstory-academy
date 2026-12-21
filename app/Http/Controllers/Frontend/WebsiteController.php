@@ -212,9 +212,10 @@ class WebsiteController extends Controller
 
         // Save Enquiry to Database
         $fullName = trim($request->firstname . ' ' . ($request->lastname ?? ''));
+        $enquiry = null;
 
         try {
-            Enquiry::create([
+            $enquiry = Enquiry::create([
                 'name' => $fullName,
                 'phone' => $request->phone,
                 'email' => $request->email,
@@ -233,7 +234,15 @@ class WebsiteController extends Controller
         }
 
         // Monday.com CRM Integration
-        $this->sendToMonday($fullName, $request);
+        $mondayItemId = $this->sendToMonday($fullName, $request);
+
+        if ($enquiry && !empty($mondayItemId)) {
+            try {
+                $enquiry->update(['monday_item_id' => $mondayItemId]);
+            } catch (\Throwable $e) {
+                Log::error('Failed to update monday_item_id in DB: ' . $e->getMessage());
+            }
+        }
 
         if ($isJson) {
             return response()->json([
@@ -249,9 +258,9 @@ class WebsiteController extends Controller
     }
 
     /**
-     * Send lead data to Monday.com CRM
+     * Send lead data to Monday.com CRM and return the created item ID.
      */
-    protected function sendToMonday(string $fullName, Request $request): void
+    protected function sendToMonday(string $fullName, Request $request): ?string
     {
         $apiToken = config('services.monday.api_token');
         $boardId = config('services.monday.board_id', '5026862618');
@@ -259,7 +268,7 @@ class WebsiteController extends Controller
 
         if (empty($apiToken) || empty($boardId)) {
             Log::warning('Monday.com API token or Board ID is not configured.');
-            return;
+            return null;
         }
 
         $itemName = !empty($fullName) ? $fullName : 'New Lead';
@@ -365,12 +374,15 @@ class WebsiteController extends Controller
                     'errors' => $result['errors'],
                     'payload' => $payload,
                 ]);
-            } else {
-                $itemId = $result['data']['create_item']['id'] ?? 'unknown';
-                Log::info("Monday.com Item Created Successfully: ID {$itemId}");
+                return null;
             }
+
+            $itemId = $result['data']['create_item']['id'] ?? null;
+            Log::info('Monday.com Item Created Successfully: ID ' . ($itemId ?? 'unknown'));
+            return $itemId ? (string) $itemId : null;
         } catch (\Throwable $e) {
             Log::error('Monday.com Request Failed: ' . $e->getMessage());
+            return null;
         }
     }
 

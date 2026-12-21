@@ -31,32 +31,32 @@
                         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                     @enderror --}}
-                    <form id="enquiryForm" action="{{ route('enquiry.store') }}" method="post">
+                    <form id="enquiryForm" class="enquiry-form" action="{{ route('enquiry.store') }}" method="post">
                         @csrf
                         <div class="row">
                             <div class="col-md-6">
-                                <label for="firstName" class="form-label">First Name</label>
-                                <input type="text" class="form-control" id="firstName" name="firstname" required
+                                <label for="contactFirstName" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="contactFirstName" name="firstname" required
                                     pattern="[A-Za-z\s]+" title="Only alphabets are allowed">
                             </div>
                             <div class="col-md-6">
-                                <label for="lastName" class="form-label">Last Name</label>
-                                <input type="text" class="form-control" id="lastName" name="lastname" required
+                                <label for="contactLastName" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="contactLastName" name="lastname" required
                                     pattern="[A-Za-z\s]+" title="Only alphabets are allowed">
                             </div>
                             <div class="col-md-6">
-                                <label for="email" class="form-label">Email</label>
-                                <input type="email" class="form-control" id="email" name="email" required>
+                                <label for="contactEmail" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="contactEmail" name="email" required>
                             </div>
                             <div class="col-md-6">
-                                <label for="phone" class="form-label">Phone Number</label>
-                                <input type="tel" class="form-control" id="phone" name="phone" required pattern="[0-9]+"
+                                <label for="contactPhone" class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="contactPhone" name="phone" required pattern="[0-9+\s\-()]+"
                                     title="Only numbers are allowed">
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label for="message" class="form-label">Message</label>
-                            <textarea class="form-control" id="message" name="message" rows="1"
+                            <label for="contactMessage" class="form-label">Message</label>
+                            <textarea class="form-control" id="contactMessage" name="message" rows="1"
                                 placeholder="Type your message..." required></textarea>
                         </div>
                         <fieldset class="mb-3 mb-lg-5 d-lg-flex">
@@ -89,6 +89,7 @@
                         </div>
                         <input type="hidden" id="recaptcha_response" name="recaptcha_response" class="recaptcha_response">
                         <input type="hidden" id="page_url" name="page_url" value="{{ url()->current() }}">
+                        <input type="hidden" name="formFragment" value="enquiry">
 
                         <button type="submit" class="btn d-block w-100 text-center bg-violet">Submit</button>
                     </form>

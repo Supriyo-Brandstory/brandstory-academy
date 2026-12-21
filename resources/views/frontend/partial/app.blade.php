@@ -398,13 +398,20 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
 
+                const submitBtn = form.querySelector('button[type="submit"]');
+                const originalBtnText = submitBtn ? submitBtn.innerHTML : '';
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.innerHTML = 'Submitting...';
+                }
+
                 const formData = new FormData(form);
+                const csrfInput = form.querySelector('input[name="_token"]') || document.querySelector('input[name="_token"]');
 
                 fetch(form.action, {
                         method: 'POST',
                         headers: {
-                            'X-CSRF-TOKEN': document.querySelector(
-                                'input[name="_token"]').value,
+                            'X-CSRF-TOKEN': csrfInput ? csrfInput.value : '',
                             'Accept': 'application/json',
                         },
                         body: formData
@@ -412,8 +419,7 @@
                     .then(response => response.json())
                     .then(data => {
                         // Close the internship popup before showing SweetAlert
-                        const internshipPopup = document.querySelector(
-                            "#internshipPopup");
+                        const internshipPopup = document.querySelector("#internshipPopup");
                         if (internshipPopup) {
                             internshipPopup.style.display = "none";
                         }
@@ -422,7 +428,7 @@
                             Swal.fire({
                                 icon: 'success',
                                 title: 'Thank you!',
-                                text: data.message,
+                                text: data.message || 'Your enquiry has been submitted!',
                                 confirmButtonColor: '#3085d6',
                             });
                             form.reset();
@@ -430,12 +436,10 @@
                             let errorText = '';
                             if (data.errors) {
                                 for (const key in data.errors) {
-                                    errorText += data.errors[key].join('<br>') +
-                                        '<br>';
+                                    errorText += data.errors[key].join('<br>') + '<br>';
                                 }
                             } else {
-                                errorText = data.message ||
-                                    'Something went wrong!';
+                                errorText = data.message || 'Something went wrong!';
                             }
 
                             Swal.fire({
@@ -453,6 +457,12 @@
                             title: 'Error',
                             text: 'Something went wrong while submitting the form.',
                         });
+                    })
+                    .finally(() => {
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = originalBtnText;
+                        }
                     });
             });
         });
