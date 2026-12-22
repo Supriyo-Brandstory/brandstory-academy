@@ -26,6 +26,8 @@ Route::group(['prefix' => 'admin', 'middleware' => 'admin'], function () {
     Route::delete('subcategories/{id}', [CategoryController::class, 'subcategorydestroy'])->name('subcategories.destroy');
     route::resource('blogs', BlogController::class);
     Route::resource('enquiries', EnquiryController::class);
+    Route::get('enquiries-export-csv', [EnquiryController::class, 'exportCsv'])->name('enquiries.exportCsv');
+    Route::get('leads-csv-view', [EnquiryController::class, 'viewCsv'])->name('enquiries.viewCsv');
 
    
 

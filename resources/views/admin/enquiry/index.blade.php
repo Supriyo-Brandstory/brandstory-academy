@@ -8,7 +8,17 @@
                 <div class="card">
                     <div class="card-body">
 
-                        <h5 class="card-title">All Enquiries</h5>
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h5 class="card-title mb-0">All Enquiries</h5>
+                            <div class="d-flex gap-2">
+                                <a href="{{ route('enquiries.viewCsv') }}" class="btn btn-sm btn-primary">
+                                    <i class="ri-table-line me-1"></i> View All Leads in Browser
+                                </a>
+                                <a href="{{ route('enquiries.exportCsv', ['download' => 1]) }}" class="btn btn-sm btn-success">
+                                    <i class="ri-download-2-line me-1"></i> Download CSV
+                                </a>
+                            </div>
+                        </div>
                         @if (Session::has('msg'))
                             <p id="flash-message" class="alert alert-info">{{ Session::get('msg') }}</p>
                         @endif

@@ -11,9 +11,11 @@ use App\Models\Sitemap;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use App\Models\Enquiry;
+use App\Services\LeadCsvService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class WebsiteController extends Controller
 {
@@ -244,6 +246,21 @@ class WebsiteController extends Controller
             }
         }
 
+        // Send email notification independently so mail errors never block CRM capture
+        $this->sendEnquiryEmail($fullName, $request, $mondayItemId);
+
+        // Append lead to combined Contact + Career CSV
+        LeadCsvService::appendLead([
+            'lead_type' => 'Contact',
+            'name' => $fullName,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'program_or_position' => $request->program,
+            'message' => $request->message,
+            'page_url' => $request->page_url,
+            'monday_item_id' => $mondayItemId,
+        ]);
+
         if ($isJson) {
             return response()->json([
                 'status' => 'success',
@@ -383,6 +400,45 @@ class WebsiteController extends Controller
         } catch (\Throwable $e) {
             Log::error('Monday.com Request Failed: ' . $e->getMessage());
             return null;
+        }
+    }
+
+    /**
+     * Send contact/enquiry notification email independently of Monday.com sync.
+     */
+    protected function sendEnquiryEmail(string $fullName, Request $request, ?string $mondayItemId = null): void
+    {
+        $to = config('services.lead_notifications.to', 'info@brandstoryacademy.com');
+        $cc = config('services.lead_notifications.cc', []);
+
+        if (empty($to)) {
+            return;
+        }
+
+        try {
+            $body = "New Contact / Enquiry Received\n\n"
+                . "Name: {$fullName}\n"
+                . "Email: " . ($request->email ?: 'N/A') . "\n"
+                . "Phone: {$request->phone}\n"
+                . "Program: " . ($request->program ?: 'N/A') . "\n"
+                . "Page URL: " . ($request->page_url ?: 'N/A') . "\n"
+                . "Monday CRM ID: " . ($mondayItemId ?: 'Not Synced') . "\n"
+                . "Message:\n" . ($request->message ?: 'N/A');
+
+            Mail::raw($body, function ($message) use ($to, $cc, $fullName, $request) {
+                $message->to($to)
+                    ->subject('New Enquiry: ' . $fullName . ($request->program ? ' - ' . $request->program : ''));
+
+                if (!empty($cc)) {
+                    $message->cc($cc);
+                }
+
+                if (!empty($request->email)) {
+                    $message->replyTo($request->email, $fullName);
+                }
+            });
+        } catch (\Throwable $e) {
+            Log::error('Enquiry notification email failed: ' . $e->getMessage());
         }
     }
 
