@@ -6,6 +6,7 @@ use App\Http\Controllers\admin\Blog\CategoryController;
 use App\Http\Controllers\admin\ClientController;
 use App\Http\Controllers\admin\dashboard\DashboardController;
 use App\Http\Controllers\admin\DisputeLetterController;
+use App\Http\Controllers\admin\form\CareerController as AdminCareerController;
 use App\Http\Controllers\admin\form\EnquiryController;
 use App\Http\Controllers\admin\seo\SEOController;
 use App\Http\Controllers\admin\sitemap\SitemapController;
@@ -28,6 +29,11 @@ Route::group(['prefix' => 'admin', 'middleware' => 'admin'], function () {
     Route::resource('enquiries', EnquiryController::class);
     Route::get('enquiries-export-csv', [EnquiryController::class, 'exportCsv'])->name('enquiries.exportCsv');
     Route::get('leads-csv-view', [EnquiryController::class, 'viewCsv'])->name('enquiries.viewCsv');
+
+    Route::get('careers/applications', [AdminCareerController::class, 'applications'])->name('admin.careers.applications');
+    Route::get('careers/applications/{id}/download/{type}', [AdminCareerController::class, 'download'])->name('admin.careers.download');
+    Route::delete('careers/applications/{id}', [AdminCareerController::class, 'destroyApplication'])->name('admin.careers.applications.destroy');
+    Route::resource('careers', AdminCareerController::class);
 
    
 

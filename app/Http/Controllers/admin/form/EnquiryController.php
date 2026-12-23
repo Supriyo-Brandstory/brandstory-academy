@@ -17,37 +17,40 @@ class EnquiryController extends Controller
         return view('admin.enquiry.index', compact('enquiries'));
     }
 
-    // View combined Contact & Career leads CSV in browser as a table
+    // View combined Contact & Career leads sheet in browser with tabs
     public function viewCsv()
     {
-        $path = LeadCsvService::rebuildFromDatabase();
-        $headers = [];
-        $rows = [];
+        $grouped = LeadCsvService::readGrouped();
 
-        if (($handle = fopen($path, 'r')) !== false) {
-            // Strip UTF-8 BOM if present
-            $bom = fread($handle, 3);
-            if ($bom !== "\xEF\xBB\xBF") {
-                rewind($handle);
-            }
-
-            $headers = fgetcsv($handle, 0, ',', '"', '\\') ?: [];
-            while (($row = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
-                $rows[] = $row;
-            }
-            fclose($handle);
-        }
-
-        return view('admin.enquiry.csv-view', compact('headers', 'rows'));
+        return view('admin.enquiry.csv-view', [
+            'headers' => $grouped['headers'],
+            'contactHeaders' => $grouped['contact_headers'],
+            'careerHeaders' => $grouped['career_headers'],
+            'contactRows' => $grouped['contact'],
+            'careerRows' => $grouped['career'],
+            'allRows' => $grouped['all'],
+        ]);
     }
 
-    // Download or view combined Contact & Career leads CSV
+    // View tabbed leads sheet (default) or download .xlsx / .csv
     public function exportCsv(Request $request)
     {
-        if ($request->boolean('download')) {
-            $path = LeadCsvService::rebuildFromDatabase();
+        $download = $request->query('download');
 
-            return response()->download($path, 'all_leads_' . date('Y-m-d') . '.csv', [
+        if ($download === 'xlsx') {
+            $path = LeadCsvService::generateTabbedXlsx();
+
+            return response()->download($path, 'all_leads_' . date('Y-m-d') . '.xlsx', [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        }
+
+        if ($download === 'csv' || $request->boolean('download')) {
+            $type = $request->query('type', 'all');
+            $path = LeadCsvService::generateFilteredCsv($type);
+            $filename = ($type === 'all' ? 'all_leads_' : 'leads_' . $type . '_') . date('Y-m-d') . '.csv';
+
+            return response()->download($path, $filename, [
                 'Content-Type' => 'text/csv; charset=UTF-8',
             ]);
         }

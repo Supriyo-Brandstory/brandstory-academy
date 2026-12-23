@@ -10,11 +10,14 @@
 
                         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                             <h5 class="card-title mb-0">All Enquiries</h5>
-                            <div class="d-flex gap-2">
-                                <a href="{{ route('enquiries.viewCsv') }}" class="btn btn-sm btn-primary">
-                                    <i class="ri-table-line me-1"></i> View All Leads in Browser
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a href="{{ route('enquiries.exportCsv') }}" class="btn btn-sm btn-primary">
+                                    <i class="ri-table-line me-1"></i> View Leads Sheet
                                 </a>
-                                <a href="{{ route('enquiries.exportCsv', ['download' => 1]) }}" class="btn btn-sm btn-success">
+                                <a href="{{ route('enquiries.exportCsv', ['download' => 'xlsx']) }}" class="btn btn-sm btn-success">
+                                    <i class="ri-file-excel-2-line me-1"></i> Download Excel (.xlsx)
+                                </a>
+                                <a href="{{ route('enquiries.exportCsv', ['download' => 'csv', 'type' => 'all']) }}" class="btn btn-sm btn-outline-secondary">
                                     <i class="ri-download-2-line me-1"></i> Download CSV
                                 </a>
                             </div>
@@ -48,7 +51,7 @@
                                         <td>{{ $enquiry->program }}</td>
                                         <td>
                                             @if ($enquiry->monday_item_id)
-                                                <span class="badge bg-success">{{ $enquiry->monday_item_id }}</span>
+                                                <span class="badge bg-success">Synced #{{ $enquiry->monday_item_id }}</span>
                                             @else
                                                 <span class="badge bg-secondary">Not Synced</span>
                                             @endif

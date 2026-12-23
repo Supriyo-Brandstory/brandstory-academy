@@ -19,6 +19,7 @@ Route::get('sitemap.xml', [WebsiteController::class, 'sitemap'])->name('sitemap'
 Route::post('/enquiry', [WebsiteController::class, 'store_enquery'])->middleware('throttle:10,1')->name('enquiry.store');
 Route::get('/careers', [CareerController::class, 'index'])->name('career.index');
 Route::post('/careers/apply', [CareerController::class, 'store'])->middleware('throttle:10,1')->name('career.store');
+Route::get('/careers/{slug}', [CareerController::class, 'show'])->name('career.show');
 Route::get('/gallery', [WebsiteController::class, 'gallery'])->name('gallery');
 Route::get('/reviews', [WebsiteController::class, 'reviews'])->name('reviews');
 Route::get('/placement', [WebsiteController::class, 'placement'])->name('placement');

@@ -39,6 +39,12 @@
                 <span>Enquiries</span>
             </a>
         </li>
+        <li class="nav-item {{ Route::is('careers*') || Route::is('admin.careers*') ? 'active' : ''}}">
+            <a class="nav-link " href="{{route('admin.careers.applications')}}">
+                <i class="bi bi-briefcase"></i>
+                <span>Career Manager</span>
+            </a>
+        </li>
        
         
 

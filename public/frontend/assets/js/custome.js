@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const closeBtn = document.querySelector(".close-popup-custom");
     const downloadBtn = document.getElementById("downloadCurriculumBtn");
 
-    if (popup) {
+    if (popup && !window.location.pathname.startsWith('/careers')) {
       // show after 10s (only once)
       setTimeout(() => { if (document.getElementById("custom-popup")) popup.style.display = "block"; }, 10000);
     }
